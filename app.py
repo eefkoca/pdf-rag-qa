@@ -63,7 +63,7 @@ def build(model: str) -> gr.Blocks:
                 uploads = gr.File(label="PDF files (optional)", file_types=[".pdf"], file_count="multiple")
                 strategy = gr.Dropdown(list(STRATEGIES), value="section", label="Chunking")
                 size = gr.Slider(30, 300, value=100, step=10, label="Chunk size (words)")
-                retriever = gr.Dropdown(["tfidf", "bm25", "embedding", "hybrid"], value="hybrid", label="Retriever")
+                retriever = gr.Dropdown(["tfidf", "bm25", "embedding", "hybrid"], value="embedding", label="Retriever")
                 top_k = gr.Slider(1, 5, value=3, step=1, label="Passages given to the model (top-k)")
         sources = gr.Dataframe(headers=["Rank", "Score", "Source", "Passage"], wrap=True, label="Retrieved passages")
         model_box = gr.State(model)
