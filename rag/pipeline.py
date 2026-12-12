@@ -57,7 +57,9 @@ class RAGPipeline:
         self.min_score = min_score
 
     def build_prompt(self, question: str, hits: list[Hit]) -> str:
-        context = "\n".join(f"[{i}] {h.chunk.text}" for i, h in enumerate(hits, start=1))
+        # passages are separated by blank lines, not numbered: with "[1] ..." labels
+        # FLAN-T5 sometimes answers with the label itself ("[1]") instead of the fact
+        context = "\n\n".join(h.chunk.text for h in hits)
         return PROMPT_TEMPLATE.format(context=context, question=question)
 
     def retrieve(self, question: str) -> list[Hit]:
