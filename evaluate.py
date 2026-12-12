@@ -12,6 +12,7 @@ Examples:
     python evaluate.py                         # retrieval only, all configurations
     python evaluate.py --generate              # adds answer accuracy (slower)
     python evaluate.py --retrievers tfidf bm25 # skip the embedding model
+    python evaluate.py --generate --retrievers embedding --chunkings section-100 --min-score 0.3
 """
 
 from __future__ import annotations
@@ -88,7 +89,7 @@ def run(args: argparse.Namespace) -> list[Row]:
         for name in args.retrievers:
             start = time.time()
             retriever = make_retriever(name).fit(chunks)
-            pipeline = RAGPipeline(retriever, generator, top_k=args.k)
+            pipeline = RAGPipeline(retriever, generator, top_k=args.k, min_score=args.min_score)
 
             hit1 = hitk = 0
             for q in answerable:
@@ -136,6 +137,8 @@ def write_reports(rows: list[Row], details: list[dict], args: argparse.Namespace
             cells += [pct(r.answer_acc), pct(r.abstain_acc), pct(r.overall_acc)]
         lines.append("| " + " | ".join(cells) + " |")
     suffix = "generation" if gen else "retrieval"
+    if gen and args.min_score is not None:
+        suffix += f"_min{args.min_score}"
     (out / f"{suffix}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     with open(out / f"{suffix}.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -145,7 +148,7 @@ def write_reports(rows: list[Row], details: list[dict], args: argparse.Namespace
                             + ([round(r.answer_acc, 3), r.abstain_acc and round(r.abstain_acc, 3), round(r.overall_acc, 3)]
                                if gen else []))
     if details:
-        (out / "answers.json").write_text(json.dumps(details, indent=1, ensure_ascii=False), encoding="utf-8")
+        (out / ("answers.json" if args.min_score is None else f"answers_min{args.min_score}.json")).write_text(json.dumps(details, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nSaved reports to {out}/")
 
 
@@ -158,6 +161,8 @@ def main() -> None:
     parser.add_argument("-k", type=int, default=3, help="chunks retrieved per question")
     parser.add_argument("--generate", action="store_true", help="also generate answers with the language model")
     parser.add_argument("--model", default="google/flan-t5-base")
+    parser.add_argument("--min-score", type=float, default=None,
+                        help="answer 'I do not know.' without the model when the best chunk scores lower")
     parser.add_argument("--out", default=ROOT / "results")
     run(parser.parse_args())
 
