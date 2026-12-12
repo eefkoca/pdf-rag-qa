@@ -9,8 +9,8 @@ change the quality of the answers, and measures it on a labelled question set.
 
 ```
 PDF ─► text per page ─► chunks ─► retriever (TF-IDF · BM25 · embeddings · hybrid) ─► top-k passages
-                                                                                        │
-                       answer ◄── FLAN-T5 ◄── prompt = instructions + passages + question ◄┘
+                                                                                              │
+                         answer ◄── FLAN-T5 ◄── prompt = instructions + passages + question ◄─┘
 ```
 
 ## Features
